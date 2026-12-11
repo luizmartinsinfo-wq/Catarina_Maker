@@ -43,6 +43,7 @@ jobs:
             mingw-w64-x86_64-qt6-multimedia
             mingw-w64-x86_64-qt6-multimedia-ffmpeg
             mingw-w64-x86_64-ffmpeg
+            mingw-w64-x86_64-sqlite3
       - name: Compilar e executar testes
         shell: msys2 {0}
         run: |
@@ -59,7 +60,12 @@ jobs:
           test -n "$exe"
           cp "$exe" dist/CatarinaMaker.exe
           cp "$MINGW_PREFIX/bin/ffmpeg.exe" "$MINGW_PREFIX/bin/ffprobe.exe" dist/
-          if [[ -d "$MAKER_SRC/ia" ]]; then cp -r "$MAKER_SRC/ia" dist/; fi
+          for d in ia dados exemplo; do
+            test -d "$MAKER_SRC/$d"
+            cp -r "$MAKER_SRC/$d" dist/
+          done
+          cp "$MAKER_SRC/LEIA_PRIMEIRO.txt" dist/
+          printf '[Paths]\nPrefix=.\nPlugins=.\n' > dist/qt.conf
           deploy=$(command -v windeployqt6 || command -v windeployqt || true)
           if [[ -z "$deploy" ]]; then
             deploy=$(find "$MINGW_PREFIX" -type f \( -iname 'windeployqt.exe' -o -iname 'windeployqt6.exe' \) -print -quit)
@@ -85,6 +91,10 @@ jobs:
           done
           test -f dist/platforms/qwindows.dll
           test -f dist/CatarinaMaker.exe
+          test -f dist/Qt6Multimedia.dll
+          test -f dist/Qt6Network.dll
+          test -f dist/dados/PESQUISA_INICIAL.json
+          test -d dist/multimedia
           (cd dist && ./ffprobe.exe -version && ./ffmpeg.exe -version)
       - name: Gerar instalador Inno Setup
         shell: pwsh
