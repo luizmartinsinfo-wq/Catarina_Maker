@@ -1,0 +1,116 @@
+name: Catarina Maker 1.0.0 - Windows x64
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'CatarinaMaker_R02E1_Acervo_Lado_Personalizavel.zip'
+      - 'source/**'
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Localizar fonte original
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = 'CatarinaMaker_R02E1_Acervo_Lado_Personalizavel.zip'
+          if (Test-Path $zip) {
+            Expand-Archive -LiteralPath $zip -DestinationPath fonte
+            $base = 'fonte'
+          } elseif (Test-Path 'source') {
+            $base = 'source'
+          } else { throw 'Fonte original R02E.1 ausente; nao gerar instalador vazio.' }
+          $projects = @(Get-ChildItem $base -Filter CMakeLists.txt -File -Recurse | Where-Object { Test-Path (Join-Path $_.DirectoryName 'src') } | Sort-Object { $_.FullName.Length })
+          if ($projects.Count -eq 0) { throw 'CMakeLists.txt do Maker nao encontrado' }
+          $relative = [IO.Path]::GetRelativePath((Get-Location).Path, $projects[0].Directory.FullName).Replace('\','/')
+          "MAKER_SRC=$relative" >> $env:GITHUB_ENV
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+            mingw-w64-x86_64-qt6-base
+            mingw-w64-x86_64-qt6-multimedia
+            mingw-w64-x86_64-qt6-multimedia-ffmpeg
+            mingw-w64-x86_64-ffmpeg
+      - name: Compilar e executar testes
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          cmake -S "$MAKER_SRC" -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel 2
+          ctest --test-dir build --output-on-failure
+      - name: Empacotar aplicativo e dependencias
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          exe=$(find build -type f \( -iname 'CatarinaMaker.exe' -o -iname 'Catarina Maker.exe' \) -print -quit)
+          test -n "$exe"
+          cp "$exe" dist/CatarinaMaker.exe
+          cp "$MINGW_PREFIX/bin/ffmpeg.exe" "$MINGW_PREFIX/bin/ffprobe.exe" dist/
+          if [[ -d "$MAKER_SRC/ia" ]]; then cp -r "$MAKER_SRC/ia" dist/; fi
+          deploy=$(command -v windeployqt6 || command -v windeployqt || true)
+          if [[ -z "$deploy" ]]; then
+            deploy=$(find "$MINGW_PREFIX" -type f \( -iname 'windeployqt.exe' -o -iname 'windeployqt6.exe' \) -print -quit)
+          fi
+          test -n "$deploy"
+          "$deploy" --release --no-translations dist/CatarinaMaker.exe
+          plugin=$(find "$MINGW_PREFIX" -type f -iname '*ffmpeg*plugin.dll' -print -quit)
+          if [[ -n "$plugin" ]]; then
+            mkdir -p dist/multimedia
+            cp "$plugin" dist/multimedia/
+          fi
+          changed=1
+          while (( changed )); do
+            changed=0
+            while IFS= read -r -d '' pe; do
+              while IFS= read -r dll; do
+                if [[ -f "$MINGW_PREFIX/bin/$dll" && ! -f "dist/$dll" ]]; then
+                  cp "$MINGW_PREFIX/bin/$dll" dist/
+                  changed=1
+                fi
+              done < <(objdump -p "$pe" | awk '/DLL Name:/ {print $3}' | tr -d '\r')
+            done < <(find dist -type f \( -iname '*.exe' -o -iname '*.dll' \) -print0)
+          done
+          test -f dist/platforms/qwindows.dll
+          test -f dist/CatarinaMaker.exe
+          (cd dist && ./ffprobe.exe -version && ./ffmpeg.exe -version)
+      - name: Gerar instalador Inno Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw 'Instalacao Inno Setup falhou' }
+          }
+          & $iscc /Qp 'packaging/catarina-maker.iss'
+          if ($LASTEXITCODE -ne 0) { throw 'Falha no instalador' }
+          $setup = 'installer/CatarinaMaker_Setup_1.0.0.exe'
+          if (!(Test-Path $setup)) { throw 'Instalador ausente' }
+          Get-FileHash $setup -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatarinaMaker-1.0.0-Windows-x64
+          path: installer/CatarinaMaker_Setup_1.0.0.exe
+          if-no-files-found: error
+      - name: Publicar instalador para homologacao
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v1.0.0-homologacao-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          gh release create $tag 'installer/CatarinaMaker_Setup_1.0.0.exe' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Catarina Maker 1.0.0 - Windows x64' --notes 'Compilacao da fonte R02E.1; validacao operacional no Windows ainda necessaria.'
+          if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar release' }
