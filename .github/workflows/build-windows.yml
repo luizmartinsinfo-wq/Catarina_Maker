@@ -1,4 +1,4 @@
-name: Catarina Maker 1.0.4 - Windows x64
+name: Catarina Maker 1.0.5 - Windows x64
 on:
   workflow_dispatch:
   push:
@@ -34,7 +34,7 @@ jobs:
           if ($projects.Count -eq 0) { throw 'CMakeLists.txt do Maker nao encontrado' }
           $relative = [IO.Path]::GetRelativePath((Get-Location).Path, $projects[0].Directory.FullName).Replace('\','/')
           "MAKER_SRC=$relative" >> $env:GITHUB_ENV
-      - name: Aplicar compatibilidade 1.0.1 a 1.0.4
+      - name: Aplicar compatibilidade 1.0.1 a 1.0.5
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -46,6 +46,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Patch 1.0.3 falhou' }
           python patches/maker-1.0.4.py $env:MAKER_SRC
           if ($LASTEXITCODE -ne 0) { throw 'Patch 1.0.4 falhou' }
+          python patches/maker-1.0.5.py $env:MAKER_SRC
+          if ($LASTEXITCODE -ne 0) { throw 'Patch 1.0.5 falhou' }
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -122,13 +124,13 @@ jobs:
           }
           & $iscc /Qp 'packaging/catarina-maker.iss'
           if ($LASTEXITCODE -ne 0) { throw 'Falha no instalador' }
-          $setup = 'installer/CatarinaMaker_Setup_1.0.4.exe'
+          $setup = 'installer/CatarinaMaker_Setup_1.0.5.exe'
           if (!(Test-Path $setup)) { throw 'Instalador ausente' }
           Get-FileHash $setup -Algorithm SHA256
       - uses: actions/upload-artifact@v4
         with:
-          name: CatarinaMaker-1.0.4-Windows-x64
-          path: installer/CatarinaMaker_Setup_1.0.4.exe
+          name: CatarinaMaker-1.0.5-Windows-x64
+          path: installer/CatarinaMaker_Setup_1.0.5.exe
           if-no-files-found: error
       - name: Publicar instalador para homologacao
         shell: pwsh
@@ -136,6 +138,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = "v1.0.4-homologacao-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
-          gh release create $tag 'installer/CatarinaMaker_Setup_1.0.4.exe' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Catarina Maker 1.0.4 - Windows x64' --notes 'Compatibilidade acervo e manifesto schema 5 da Automacao 1.0.47; publicacao automatica inicialmente desativada. Validacao operacional no Windows necessaria.'
+          $tag = "v1.0.5-homologacao-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          gh release create $tag 'installer/CatarinaMaker_Setup_1.0.5.exe' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Catarina Maker 1.0.5 - Windows x64' --notes 'Compatibilidade acervo e manifesto schema 5 da Automacao 1.0.57; publicacao automatica inicialmente desativada. Validacao operacional no Windows necessaria.'
           if ($LASTEXITCODE -ne 0) { throw 'Falha ao publicar release' }
