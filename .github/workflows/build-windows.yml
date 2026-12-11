@@ -6,6 +6,8 @@ on:
     paths:
       - 'CatarinaMaker_R02E1_Acervo_Lado_Personalizavel.zip'
       - 'source/**'
+      - '.github/workflows/build-windows.yml'
+      - 'packaging/**'
 permissions:
   contents: write
 jobs:
@@ -33,17 +35,17 @@ jobs:
           "MAKER_SRC=$relative" >> $env:GITHUB_ENV
       - uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-qt6-base
-            mingw-w64-x86_64-qt6-multimedia
-            mingw-w64-x86_64-qt6-multimedia-ffmpeg
-            mingw-w64-x86_64-ffmpeg
-            mingw-w64-x86_64-sqlite3
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-multimedia
+            mingw-w64-ucrt-x86_64-qt6-multimedia-ffmpeg
+            mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-sqlite3
       - name: Compilar e executar testes
         shell: msys2 {0}
         run: |
