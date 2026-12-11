@@ -1,12 +1,12 @@
 [Setup]
 AppId=CatarinaMaker
 AppName=Catarina Maker
-AppVersion=1.0.5
+AppVersion=1.0.6
 DefaultDirName=C:\Catarina Maker
 DefaultGroupName=Catarina Maker
 DisableProgramGroupPage=yes
 OutputDir=..\installer
-OutputBaseFilename=CatarinaMaker_Setup_1.0.5
+OutputBaseFilename=CatarinaMaker_Setup_1.0.6
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
