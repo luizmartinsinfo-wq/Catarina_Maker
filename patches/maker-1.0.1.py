@@ -126,3 +126,11 @@ for old,new,count in [
     if s.count(old)!=count: raise RuntimeError('TXT anchor '+old)
     s=s.replace(old,new)
 file.write_text(s,encoding='utf-8')
+
+edit('src/main.cpp',[
+    ('void reloadOfficial(){if(!realCatalog||!loadedDate.isValid())return;date->setDate(loadedDate);openDate(false,true);}', 'void reloadOfficial(){if(!realCatalog){warn("Conecte primeiro o Acervo oficial em Ajustes.");return;}if(loadedDate.isValid())date->setDate(loadedDate);openDate(false,true);}'),
+    ('bool switchSource=!realCatalog||realGrade!=grade;', 'bool switchSource=!realCatalog||realGrade!=grade||QDir::cleanPath(settings.value("root").toString())!=QDir::cleanPath(root->text())||(!publishData.isEmpty()&&publishData!=QDir::cleanPath(dailyPath->text().trimmed()));'),
+    ('const int cutoff=0;auto plan=publicationPlan', 'const int cutoff=automaticCutoff(loadedDate);auto plan=publicationPlan'),
+    ('latestProt,today,0);','latestProt,today,automaticCutoff(loadedDate));'),
+])
+edit('CMakeLists.txt',[('project(CatarinaMaker VERSION 0.2.9 LANGUAGES CXX)','project(CatarinaMaker VERSION 1.0.1 LANGUAGES CXX)')])
