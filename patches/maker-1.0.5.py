@@ -129,7 +129,7 @@ edit(main,'    void publishGrade(bool manual){',r'''    QString verifiedTxtToken
         auto out=publicationPlan(publishBase,draft,publishBase,prot,false,cutoff);
         auto current=liveForPublication(live,publishPending,publishPrior);
         for(auto& [m,desired]:out.changes){
-            auto a=current.find(m),b=txtLiveBase.find(m);
+            auto a=current.find(m);auto b=txtLiveBase.find(m);
             if((a==current.end())!=(b==txtLiveBase.end())||
                (a!=current.end()&&a->second!=b->second&&a->second!=desired)){
                 out.error="Conflito com a programacao operacional no minuto "+std::to_string(m);return out;
