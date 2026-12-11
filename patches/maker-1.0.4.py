@@ -273,13 +273,17 @@ edit(main,'button(integrationLayout,"Importar modelo semanal",[this]{if(loadedDa
     connect(autoDrawModel,&QCheckBox::toggled,this,[this](bool on){settings.setValue("weekly/autoDraw",on);});
     button(integrationLayout,"Importar modelo da data selecionada",[this]{openDate(true);});''')
 edit(main,'button(actions,"Gerador Musical",[this]{generate(selected()?slots_[current()].minute:-1);});','button(actions,"Gerador Musical",[this]{generate(selected()?slots_[current()].minute:-1);});button(actions,"Gerar dias",[this]{generateDays();});')
+# Keep individual and context-menu draws within the same cutoff and code pools.
+edit(main,'if(act==roll){auto &v=slots_[i];std::vector<const Track*> pool;for(auto& t:catalog)if(t.category==v.source&&t.token!=v.token&&allowed(t,slots_,i,catalog,rules()))','if(act==roll){auto &v=slots_[i];if(v.minute<automaticCutoff(loadedDate)){warn("Horário passado: sorteio bloqueado.");return;}std::vector<const Track*> pool;for(auto& t:catalog)if(matchesSource(t,v.source)&&t.token!=v.token&&allowed(t,slots_,i,catalog,rules()))')
+edit(main,'if(a==roll){draw(slots_,catalog,rules(),rng,minute);}','if(a==roll){if(minute<automaticCutoff(loadedDate)){warn("Horário passado: sorteio bloqueado.");return;}draw(slots_,catalog,rules(),rng,minute,automaticCutoff(loadedDate));}')
+edit(main,'if(forceOfficial){QString old=draftDir()','if(forceOfficial||forceModel){QString old=draftDir()')
 edit(main,'Modelo semanal (sem sorteio)','Modelo semanal vinculado')
 edit(main,'Catarina Maker | 1.0.3 — GRADE por hora','Catarina Maker | 1.0.4 — GRADE por hora')
 edit('CMakeLists.txt','project(CatarinaMaker VERSION 1.0.3 LANGUAGES CXX)','project(CatarinaMaker VERSION 1.0.4 LANGUAGES CXX)')
 # Avoid depending on a particular Record type name (derive from the returned pointer).
 edit(main,'const catarina::catalog::Record* match=nullptr;','decltype(records)::value_type match=nullptr;')
 # Local export also accepts uniquely resolved shared selections as [filename], and preserves flexible start flags.
-edit(main,'text+=(m.hardStart?"!":"")+clockText(minute);','text+=(m.hardStart?(m.flexibleStart?"~":"!"):"")+clockText(minute);')
+# Flexible-start serialization is already corrected by maker-1.0.1.py.
 edit(main,'auto original=catarina::txt::readWindow(nativePath(realGrade),{},u(loadedDate.toString("yyyy-MM-dd")),1);','auto original=origin.contains("MODELO SEMANAL")&&!originFile.isEmpty()?catarina::txt::readGradeFile(nativePath(originFile),u(loadedDate.toString(Qt::ISODate))):catarina::txt::readWindow(nativePath(realGrade),{},u(loadedDate.toString("yyyy-MM-dd")),1);')
 edit(main,'if(!localTxtToken(u(code))){warn("Formato não representável com segurança no TXT: "+code);return;}','''if(code.startsWith("MAKERID:")){auto t=lookup(catalog,u(code));if(t){auto name=QFileInfo(q(t->path)).fileName();name.replace("]","\\\\]");code="["+name+"]";}}
             if(!localTxtToken(u(code))){warn("Formato não representável com segurança no TXT: "+code);return;}''')
