@@ -134,3 +134,15 @@ edit('src/main.cpp',[
     ('latestProt,today,0);','latestProt,today,automaticCutoff(loadedDate));'),
 ])
 edit('CMakeLists.txt',[('project(CatarinaMaker VERSION 0.2.9 LANGUAGES CXX)','project(CatarinaMaker VERSION 1.0.1 LANGUAGES CXX)')])
+
+# Adapt the imported Automation parser's last argument to Maker's established API:
+# Maker: true = prefer dated TXT, false = weekly model only.
+# Automation: true = weekly model only, false = prefer dated TXT.
+# Keep every existing Maker call and regression test intact.
+edit('src/automacao/legacy_txt_plan.hpp',[
+    ('bool weeklyGradeOnly=false','bool preferDaily=true'),
+])
+edit('src/automacao/legacy_txt_plan.cpp',[
+    ('bool weeklyGradeOnly) {','bool preferDaily) {'),
+    ('weeklyGradeOnly&&source=="GRADE"','!preferDaily&&source=="GRADE"'),
+])
