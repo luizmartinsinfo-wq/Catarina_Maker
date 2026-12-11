@@ -113,9 +113,16 @@ import shutil
 here=Path(__file__).resolve().parent
 for name in ['legacy_txt_plan.cpp','legacy_txt_plan.hpp']:
     shutil.copyfile(here/name,p/'src/automacao'/name)
-edit('src/main.cpp',[
-    ('QSet<int> fixed;','QSet<int> fixed,flexible;'),
-    ('if(it.value().hardStart)fixed.insert(it.key());','if(it.value().hardStart)fixed.insert(it.key());if(it.value().flexibleStart)flexible.insert(it.key());'),
-    ('text+=(fixed.contains(it.key())?"!":"")+clockText(it.key());','text+=(flexible.contains(it.key())?"~":fixed.contains(it.key())?"!":"")+clockText(it.key());'),
-    ('block.hardStart!=fixed.contains(block.minuteOfDay)','(block.hardStart!=fixed.contains(block.minuteOfDay)||block.flexibleStart!=flexible.contains(block.minuteOfDay))'),
-])
+file=p/'src/main.cpp'
+s=file.read_text(encoding='utf-8')
+for old,new,count in [
+    ('QSet<int> fixed;','QSet<int> fixed,flexible;',2),
+    ('if(it.value().hardStart)fixed.insert(it.key());','if(it.value().hardStart)fixed.insert(it.key());if(it.value().flexibleStart)flexible.insert(it.key());',1),
+    ('text+=(fixed.contains(it.key())?"!":"")+clockText(it.key());','text+=(flexible.contains(it.key())?"~":fixed.contains(it.key())?"!":"")+clockText(it.key());',1),
+    ('text+=(m.hardStart?"!":"")+clockText(minute);','text+=(m.flexibleStart?"~":m.hardStart?"!":"")+clockText(minute);',1),
+    ('if(m.hardStart)fixed.insert(minute);','if(m.hardStart)fixed.insert(minute);if(m.flexibleStart)flexible.insert(minute);',1),
+    ('block.hardStart!=fixed.contains(block.minuteOfDay)','(block.hardStart!=fixed.contains(block.minuteOfDay)||block.flexibleStart!=flexible.contains(block.minuteOfDay))',2),
+]:
+    if s.count(old)!=count: raise RuntimeError('TXT anchor '+old)
+    s=s.replace(old,new)
+file.write_text(s,encoding='utf-8')
